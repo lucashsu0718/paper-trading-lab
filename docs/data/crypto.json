@@ -517,17 +517,17 @@
   {
    "id": "claude",
    "name": "Claude 判斷",
-   "nav": 100000.0,
-   "ret_pct": 0.0,
-   "w_BTC": 0.0,
+   "nav": 99854.31,
+   "ret_pct": -0.15,
+   "w_BTC": 9.9,
    "w_ETH": 0.0,
-   "w_cash": 100.0,
-   "cash": 100000.0,
-   "units_BTC": 0.0,
+   "w_cash": 90.1,
+   "cash": 90000.02,
+   "units_BTC": 0.00632361,
    "units_ETH": 0.0,
-   "fees": 0.0,
-   "trades": 0,
-   "pending": "BTC 10%（2026-12-12 18:00 開盤）"
+   "fees": 14.98,
+   "trades": 1,
+   "pending": ""
   },
   {
    "id": "trend",
@@ -547,17 +547,17 @@
   {
    "id": "bh",
    "name": "BTC 買進持有",
-   "nav": 100000.0,
-   "ret_pct": 0.0,
-   "w_BTC": 0.0,
+   "nav": 98543.08,
+   "ret_pct": -1.46,
+   "w_BTC": 100.0,
    "w_ETH": 0.0,
-   "w_cash": 100.0,
-   "cash": 100000.0,
-   "units_BTC": 0.0,
+   "w_cash": 0.0,
+   "cash": 0.02,
+   "units_BTC": 0.06323619,
    "units_ETH": 0.0,
-   "fees": 0.0,
-   "trades": 0,
-   "pending": "BTC 100%（2026-12-12 18:00 開盤）"
+   "fees": 149.78,
+   "trades": 1,
+   "pending": ""
   }
  ],
  "nav": [
@@ -572,7 +572,30 @@
    "bh": 100000.0
   }
  ],
- "trades": [],
+ "trades": [
+  {
+   "time": "2026-12-12 18:00",
+   "strategy": "bh",
+   "side": "buy",
+   "symbol": "BTC",
+   "qty": 0.06323619,
+   "price": 1579004.2,
+   "amount": 99850.21,
+   "cost": 149.78,
+   "decided": "2026-12-12 16:03"
+  },
+  {
+   "time": "2026-12-12 18:00",
+   "strategy": "claude",
+   "side": "buy",
+   "symbol": "BTC",
+   "qty": 0.00632361,
+   "price": 1579004.2,
+   "amount": 9985.01,
+   "cost": 14.98,
+   "decided": "2026-12-12 16:05"
+  }
+ ],
  "decisions": [
   {
    "time": "2026-12-12 16:05",
