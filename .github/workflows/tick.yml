@@ -1,7 +1,7 @@
-name: 定時更新（每 15 分鐘）
+name: 定時更新（每 5 分鐘）
 
 on:
-  workflow_dispatch:        # cron-job.org 每 15 分鐘叫一次
+  workflow_dispatch:        # cron-job.org 每 5 分鐘叫一次
   schedule:
     - cron: "47 * * * *"    # 備援：GitHub 自己的排程（新 repo 常常延遲或不跑）
 

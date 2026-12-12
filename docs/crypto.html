@@ -70,7 +70,7 @@ function render() {
   const L = (k) => (live ? live.strategies.find((r) => r.id === k) : null);
   const st = document.getElementById('status');
   st.className = 'pill' + (live ? ' open' : '');
-  st.textContent = live ? `24 小時交易・${live.time.slice(11)} 更新` : '每 15 分鐘更新';
+  st.textContent = live ? `24 小時交易・${live.time.slice(11)} 更新` : '每 5 分鐘更新';
   document.getElementById('lede').textContent =
     `五個策略各用虛擬資金 NT$100,000 比 BTC 和 ETH（新台幣計價）：前三個從 ${BOOK.start} 開始，三均線投票和漲跌 10% 從 2026-12-13 09:00 開始。全部是模擬，沒有真的下單。`;
 
@@ -111,7 +111,7 @@ function render() {
     cards.appendChild(c);
   });
   document.getElementById('asof').textContent = live
-    ? `即時估算：${live.time}（${live.source}，約每 15 分鐘更新）。「今天」從每天 08:00 結算起算，正式結算到 ${BOOK.books_date} 08:00。`
+    ? `即時估算：${live.time}（${live.source}，約每 5 分鐘更新）。「今天」從每天 08:00 結算起算，正式結算到 ${BOOK.books_date} 08:00。`
     : `正式結算到 ${BOOK.books_date} 08:00。`;
 
   const rows = navRows.map((r) => ({ date: new Date(r.t), ...Object.fromEntries(ORDER.map((k) => [k, +r[k]])) }));

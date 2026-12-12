@@ -1,6 +1,6 @@
-"""Decide what this 15-minute tick runs (Taipei time); report failures at most once a day.
+"""Decide what this 5-minute tick runs (Taipei time); report failures at most once a day.
 
-cron-job.org starts the 定時更新 workflow every 15 minutes; the workflow runs:
+cron-job.org starts the 定時更新 workflow every 5 minutes; the workflow runs:
   python lab/tick.py             -> prints daily=, monitor=, crypto= for $GITHUB_OUTPUT
   python lab/tick.py fail NAME   -> one alert per job per day in the 盤中警示 issue
 """
@@ -54,7 +54,7 @@ def fail(name, now):
     if seen.get(name) == day:
         return
     text = (f"### ⚠️ {now:%m/%d %H:%M} {JOBS.get(name, name)}失敗\n\n"
-            "今天第一次失敗，同一天不再重複通知。下一次（15 分鐘後）會自動重試，帳本不會因此算錯；"
+            "今天第一次失敗，同一天不再重複通知。5 分鐘後會自動重試，帳本不會因此算錯；"
             "詳細原因在 repo 的 Actions 分頁。")
     if notify.post("alerts", text):
         seen[name] = day
