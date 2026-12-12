@@ -5,12 +5,16 @@
  "books_date": "2026-12-12",
  "order": [
   "claude",
+  "vote",
   "trend",
+  "tp",
   "bh"
  ],
  "names": {
   "claude": "Claude 判斷",
+  "vote": "三均線投票（研究版）",
   "trend": "BTC 60 日均線",
+  "tp": "漲 10% 賣、跌 10% 買",
   "bh": "BTC 買進持有"
  },
  "market": {
@@ -510,6 +514,7 @@
   },
   "sma20_BTC": 1801128.47,
   "sma60_BTC": 2249385.92,
+  "sma120_BTC": 2385405.73,
   "vol20_BTC": 93.26,
   "vol20_ETH": 70.15
  },
@@ -530,6 +535,21 @@
    "pending": ""
   },
   {
+   "id": "vote",
+   "name": "三均線投票（研究版）",
+   "nav": 100000.0,
+   "ret_pct": 0.0,
+   "w_BTC": 0.0,
+   "w_ETH": 0.0,
+   "w_cash": 100.0,
+   "cash": 100000.0,
+   "units_BTC": 0.0,
+   "units_ETH": 0.0,
+   "fees": 0.0,
+   "trades": 0,
+   "pending": ""
+  },
+  {
    "id": "trend",
    "name": "BTC 60 日均線",
    "nav": 100000.0,
@@ -543,6 +563,21 @@
    "fees": 0.0,
    "trades": 0,
    "pending": ""
+  },
+  {
+   "id": "tp",
+   "name": "漲 10% 賣、跌 10% 買",
+   "nav": 100000.0,
+   "ret_pct": 0.0,
+   "w_BTC": 0.0,
+   "w_ETH": 0.0,
+   "w_cash": 100.0,
+   "cash": 100000.0,
+   "units_BTC": 0.0,
+   "units_ETH": 0.0,
+   "fees": 0.0,
+   "trades": 0,
+   "pending": "BTC 100%（2026-12-13 09:00 開盤）"
   },
   {
    "id": "bh",
@@ -568,7 +603,9 @@
    "close_ETH": 48093.6,
    "sma60_BTC": 2249385.92,
    "claude": 100000.0,
+   "vote": 100000.0,
    "trend": 100000.0,
+   "tp": 100000.0,
    "bh": 100000.0
   }
  ],
@@ -597,6 +634,17 @@
   }
  ],
  "decisions": [
+  {
+   "time": "2026-12-12 18:42",
+   "strategy": "tp",
+   "w_BTC": 100.0,
+   "w_ETH": 0.0,
+   "w_cash": 0.0,
+   "action": "rebalance",
+   "fill_at": "2026-12-13 09:00",
+   "reason": "開始時全額買進 BTC；之後收盤比買進價漲 10% 就全部賣出，比賣出價跌 10% 再全部買回",
+   "inputs": "{}"
+  },
   {
    "time": "2026-12-12 16:05",
    "strategy": "claude",
