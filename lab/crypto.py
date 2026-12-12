@@ -1,6 +1,6 @@
 """Crypto track: BTC and ETH in Taiwan dollars, three strategies, all money virtual.
 
-Run every hour from the repo root (GitHub Actions does this):
+Run every 15 minutes from the repo root (GitHub Actions does this):
   python lab/crypto.py init --start 2026-12-12T18:00:00+08:00   # once
   python lab/crypto.py run
 
@@ -510,7 +510,7 @@ def maybe_alert(live, now):
              "| 策略 | 即時淨值 | 今天 08:00 起 | 從開始起算 |", "|---|---:|---:|---:|"]
     for r in live["strategies"]:
         lines.append(f"| {r['name']} | {r['nav']:,.0f} | {money(r['day_pnl'])}（{pct(r['day_pct'])}） | {pct(r['total_pct'])} |")
-    lines += ["", "虛擬貨幣的即時價格每小時更新一次，每天 08:00 的結算才是正式數字。"]
+    lines += ["", "虛擬貨幣的即時價格每 15 分鐘更新一次，每天 08:00 的結算才是正式數字。"]
     if notify.post("alerts", "\n".join(lines)):
         sent = {k: v for k, v in sent.items() if k >= key}
         sent[key] = sent.get(key, []) + [signed]

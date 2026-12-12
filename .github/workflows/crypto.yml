@@ -1,8 +1,8 @@
-name: 虛擬貨幣（每小時）
+name: 虛擬貨幣（每 15 分鐘）
 
 on:
   schedule:
-    - cron: "7 * * * *"   # 每小時的 07 分
+    - cron: "7,22,37,52 * * * *"   # 每 15 分鐘，和台股盤中監控錯開
   workflow_dispatch:
     inputs:
       start:
