@@ -567,7 +567,9 @@
   ]
  },
  "fee": 0.0015,
- "inbox_done": [],
+ "inbox_done": [
+  "2026-12-12"
+ ],
  "last_close": "2026-12-11",
  "last_event": "2026-12-12T00:00:00Z",
  "start": "2026-12-12T10:00:00Z",
@@ -592,7 +594,14 @@
   "claude": {
    "cash": 100000.0,
    "fees": 0.0,
-   "pending": null,
+   "pending": {
+    "decided": "2026-12-12T08:05:14Z",
+    "fill_at": "2026-12-12T10:00:00Z",
+    "w": {
+     "BTC": 0.1,
+     "ETH": 0.0
+    }
+   },
    "trades": 0,
    "units": {
     "BTC": 0.0,
