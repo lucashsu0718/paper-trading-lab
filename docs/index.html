@@ -5,75 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>模擬操盤實驗室</title>
 <meta name="description" content="虛擬資金 NT$100,000 × 4 個策略的模擬操盤：0050 買進持有、60 日均線、情報風險規則、Claude 判斷。">
-<style>
-  :root {
-    --bg: #fbfaf7; --panel: #ffffff; --fg: #1f1e1c; --muted: #6b6862; --line: #e7e3dc;
-    --up: #d1342f; --down: #1a8a4a; --chip: #f3f0ea;
-    --s-claude: #d9733a; --s-intel: #2f6fdf; --s-trend: #8a54d6; --s-bh: #9b968e;
-    --grid: #eeeae3; --axis: #b9b3a9;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --bg: #1b1a18; --panel: #24221f; --fg: #eeeae3; --muted: #a39e95; --line: #3a3733;
-      --up: #f0605a; --down: #45c07a; --chip: #2e2b27;
-      --s-claude: #f08a4f; --s-intel: #6a9cf3; --s-trend: #b08cf0; --s-bh: #8d877e;
-      --grid: #2f2c28; --axis: #5b5650;
-    }
-  }
-  * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.55 -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif; }
-  main { max-width: 980px; margin: 0 auto; padding: 20px 16px 48px; }
-  h1 { font-size: 26px; font-weight: 600; margin: 0; }
-  h2 { font-size: 17px; font-weight: 600; margin: 32px 0 8px; }
-  .muted { color: var(--muted); }
-  .small { font-size: 13px; }
-  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-  .pill { font-size: 12px; padding: 2px 10px; border-radius: 999px; background: var(--chip); color: var(--muted); }
-  .pill.open { background: color-mix(in srgb, var(--up) 15%, transparent); color: var(--up); }
-  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 4px; }
-  .chip { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; font-variant-numeric: tabular-nums; }
-  .chip b { font-size: 18px; margin: 0 6px; }
-  .up { color: var(--up); } .down { color: var(--down); }
-  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin-top: 14px; }
-  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px; border-top: 4px solid var(--c); }
-  .card .name { font-size: 13px; color: var(--muted); }
-  .card .nav { font-size: 24px; font-weight: 600; font-variant-numeric: tabular-nums; margin: 2px 0; }
-  .card .line { font-size: 13px; font-variant-numeric: tabular-nums; }
-  .card .mix { font-size: 12px; color: var(--muted); margin-top: 6px; }
-  .bar { display: flex; height: 6px; border-radius: 3px; overflow: hidden; background: var(--chip); margin-top: 4px; }
-  .bar span { display: block; height: 100%; }
-  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
-  .chart { position: relative; min-height: 220px; }
-  .chart svg { display: block; overflow: visible; }
-  .axis text { fill: var(--muted); font-size: 11px; }
-  .axis path, .axis line { stroke: var(--axis); }
-  .grid line { stroke: var(--grid); }
-  .tip { position: absolute; pointer-events: none; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; font-size: 12px; box-shadow: 0 4px 16px rgb(0 0 0 / .12); white-space: nowrap; z-index: 2; font-variant-numeric: tabular-nums; }
-  .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
-  .sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
-  .tablewrap { overflow-x: auto; }
-  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 13px; }
-  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
-  th { color: var(--muted); font-weight: 500; white-space: nowrap; }
-  td.num, th.num { text-align: right; white-space: nowrap; }
-  td.why { min-width: 15em; }
-  td:first-child { white-space: nowrap; }
-  .list { display: flex; flex-direction: column; gap: 8px; }
-  .item { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; border-left: 4px solid var(--c); }
-  .item .head { font-size: 13px; font-variant-numeric: tabular-nums; }
-  .item .head .who { font-weight: 600; margin-right: 6px; }
-  .item .body { font-size: 13px; color: var(--muted); margin-top: 4px; }
-  details { margin-top: 28px; }
-  summary { cursor: pointer; font-weight: 600; }
-  li { margin: 4px 0; }
-  .empty { color: var(--muted); font-size: 13px; padding: 8px 0; }
-  footer { margin-top: 36px; font-size: 12px; color: var(--muted); }
-  a { color: var(--s-intel); }
-</style>
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
 <main>
   <div class="row"><h1>模擬操盤實驗室</h1><span id="status" class="pill">載入中</span></div>
+  <nav class="tabs"><a href="./" class="on">台股</a><a href="crypto.html">虛擬貨幣</a></nav>
   <p class="muted small" id="lede">四個策略各用虛擬資金 NT$100,000，從 2026-12-11 收盤開始比。全部是模擬，沒有真的下單。</p>
 
   <div class="chips" id="chips"></div>
@@ -136,138 +73,14 @@
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+<script src="common.js"></script>
 <script>
 const ORDER = ['claude', 'intel', 'trend', 'bh'];
 const LABEL = { claude: 'Claude 判斷', intel: '情報風險規則', trend: '60 日均線趨勢', bh: '0050 買進持有' };
-const COLOR = (k) => `var(--s-${k})`;
-const nt = (x) => 'NT$' + d3.format(',.0f')(x);
-const sgn = (x, d = 2) => (x > 0 ? '+' : x < 0 ? '-' : '') + d3.format(`,.${d}f`)(Math.abs(x));
-const md = (iso) => { const [, m, d] = iso.split('-'); return `${+m}/${+d}`; };
-const cls = (x) => (x > 0 ? 'up' : x < 0 ? 'down' : '');
-const pctw = (x) => d3.format('.1~f')(+x) + '%';
-const parse = d3.utcParse('%Y-%m-%d');
-
-function el(tag, attrs = {}, text) {
-  const e = document.createElement(tag);
-  for (const [k, v] of Object.entries(attrs)) {
-    if (k === 'class') e.className = v; else if (k === 'style') e.style.cssText = v; else e.setAttribute(k, v);
-  }
-  if (text != null) e.textContent = text;
-  return e;
-}
-
-function table(id, cols, rows, empty) {
-  const t = document.getElementById(id);
-  t.replaceChildren();
-  const tr = t.createTHead().insertRow();
-  cols.forEach((c) => tr.appendChild(el('th', { class: c.num ? 'num' : '' }, c.label)));
-  const tb = t.createTBody();
-  if (!rows.length) {
-    const td = tb.insertRow().insertCell();
-    td.colSpan = cols.length; td.className = 'empty'; td.textContent = empty;
-    return;
-  }
-  rows.forEach((r) => {
-    const row = tb.insertRow();
-    cols.forEach((c) => {
-      const td = row.insertCell();
-      const v = c.get(r);
-      td.textContent = v == null ? '' : String(v);
-      td.className = [c.num ? 'num' : '', c.why ? 'why' : '', c.cls ? c.cls(r) : ''].join(' ').trim();
-    });
-  });
-}
-
-function list(id, items, empty) {
-  const box = document.getElementById(id);
-  box.replaceChildren();
-  if (!items.length) { box.appendChild(el('div', { class: 'empty' }, empty)); return; }
-  items.forEach((it) => {
-    const d = el('div', { class: 'item', style: `--c:${COLOR(it.k)}` });
-    const h = el('div', { class: 'head' });
-    h.append(el('span', { class: 'muted' }, it.date + '　'), el('span', { class: 'who' }, LABEL[it.k] || it.k));
-    it.parts.forEach(([t, c]) => h.append(el('span', { class: c || '' }, t)));
-    d.appendChild(h);
-    if (it.body) d.appendChild(el('div', { class: 'body' }, it.body));
-    box.appendChild(d);
-  });
-}
-
-function lineChart(node, o) {
-  node.replaceChildren();
-  if (!o.rows.length) { node.appendChild(el('div', { class: 'empty' }, '還沒有資料')); return; }
-  const W = Math.max(280, node.clientWidth || 600), H = o.height || 220;
-  const svg = d3.select(node).append('svg').attr('width', W).attr('height', H).attr('role', 'img').attr('aria-label', o.label);
-  let dom = o.yDomain;
-  if (!dom) {
-    const vals = o.rows.flatMap((r) => o.series.map((s) => r[s.key])).filter((v) => v != null && !Number.isNaN(v));
-    let [a, b] = d3.extent(vals);
-    if (a === b) { const p = Math.abs(a) * 0.02 || 1; a -= p; b += p; }
-    const pad = (b - a) * 0.1; dom = [a - pad, b + pad];
-  }
-  const y = d3.scaleLinear().domain(dom).nice(5);
-  const ticks = y.ticks(5);
-  const meas = svg.append('g').attr('class', 'axis');
-  const lw = d3.max(ticks, (t) => { const n = meas.append('text').text(o.yFmt(t)); const w = n.node().getComputedTextLength(); n.remove(); return w; }) || 30;
-  meas.remove();
-  const m = { t: 10, r: 12, b: 24, l: Math.ceil(lw) + 10 };
-  const iw = W - m.l - m.r, ih = H - m.t - m.b;
-  y.range([ih, 0]);
-  let [d0, d1] = d3.extent(o.rows, (r) => r.date);
-  if (+d0 === +d1) { d0 = d3.utcDay.offset(d0, -3); d1 = d3.utcDay.offset(d1, 3); }
-  const x = d3.scaleUtc().domain([d0, d1]).range([0, iw]);
-  const g = svg.append('g').attr('transform', `translate(${m.l},${m.t})`);
-  g.append('g').attr('class', 'grid').selectAll('line').data(ticks).join('line').attr('x1', 0).attr('x2', iw).attr('y1', y).attr('y2', y);
-  const ya = g.append('g').attr('class', 'axis').call(d3.axisLeft(y).tickValues(ticks).tickFormat(o.yFmt).tickSize(0));
-  ya.select('.domain').remove(); ya.selectAll('text').attr('dx', -6);
-  g.append('g').attr('class', 'axis').attr('transform', `translate(0,${ih})`)
-    .call(d3.axisBottom(x).ticks(((d1 - d0) / 864e5) <= 20
-      ? d3.utcDay.every(Math.max(1, Math.ceil(((d1 - d0) / 864e5) / Math.max(2, Math.floor(iw / 70)))))
-      : Math.max(2, Math.min(6, Math.floor(iw / 80)))).tickFormat(d3.utcFormat('%-m/%-d')).tickSizeOuter(0));
-  (o.refs || []).forEach((v) => g.append('line').attr('x1', 0).attr('x2', iw).attr('y1', y(v)).attr('y2', y(v)).style('stroke', 'var(--axis)').style('stroke-dasharray', '3,3'));
-  o.series.forEach((s) => {
-    const pts = o.rows.filter((r) => r[s.key] != null && !Number.isNaN(r[s.key]));
-    const solid = pts.filter((r) => !r.live), live = pts.filter((r, i) => r.live || (pts[i + 1] && pts[i + 1].live));
-    const line = d3.line().x((r) => x(r.date)).y((r) => y(r[s.key]));
-    g.append('path').datum(solid).attr('fill', 'none').attr('d', line).style('stroke', s.color).style('stroke-width', 2).style('stroke-dasharray', s.dash || null);
-    if (live.length > 1) g.append('path').datum(live).attr('fill', 'none').attr('d', line).style('stroke', s.color).style('stroke-width', 2).style('stroke-dasharray', '2,3');
-    g.append('g').selectAll('circle').data(pts.filter((r, i) => pts.length <= 3 || r.live || i === pts.length - 1)).join('circle')
-      .attr('cx', (r) => x(r.date)).attr('cy', (r) => y(r[s.key])).attr('r', 3.2).style('fill', s.color);
-  });
-  const tip = d3.select(node).append('div').attr('class', 'tip').style('display', 'none');
-  const v = g.append('line').attr('y1', 0).attr('y2', ih).style('stroke', 'var(--axis)').style('display', 'none');
-  const bis = d3.bisector((r) => r.date).center;
-  g.append('rect').attr('width', iw).attr('height', ih).style('fill', 'transparent')
-    .on('pointermove', (ev) => {
-      const r = o.rows[bis(o.rows, x.invert(d3.pointer(ev)[0]))];
-      if (!r) return;
-      v.attr('x1', x(r.date)).attr('x2', x(r.date)).style('display', null);
-      tip.style('display', null).selectAll('*').remove();
-      tip.append('div').style('color', 'var(--muted)').text(d3.utcFormat('%Y-%m-%d')(r.date) + (r.live ? '（盤中）' : ''));
-      o.series.forEach((s) => {
-        if (r[s.key] == null) return;
-        const line = tip.append('div');
-        line.append('span').attr('class', 'sw').style('background', s.color);
-        line.append('span').text(`${s.name} ${(o.tipFmt || o.yFmt)(r[s.key])}`);
-      });
-      const tw = tip.node().offsetWidth;
-      let left = m.l + x(r.date) + 12;
-      if (left + tw > W) left = m.l + x(r.date) - tw - 12;
-      tip.style('left', Math.max(0, left) + 'px').style('top', '6px');
-    })
-    .on('pointerleave', () => { tip.style('display', 'none'); v.style('display', 'none'); });
-}
-
-async function getJSON(path) {
-  const r = await fetch(`${path}?_=${Date.now()}`, { cache: 'no-store' });
-  if (!r.ok) throw new Error(`${path}: ${r.status}`);
-  return r.json();
-}
-
 let SITE = null, LIVE = null;
 
 function liveUsable() {
-  return LIVE && (LIVE.status === 'open' || LIVE.status === 'after_close') && SITE && LIVE.date >= SITE.books_date;
+  return LIVE && (LIVE.status === 'open' || LIVE.status === 'after_close') && SITE && LIVE.date > SITE.books_date;
 }
 
 function render() {

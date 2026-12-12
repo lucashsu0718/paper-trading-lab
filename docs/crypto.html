@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>模擬操盤實驗室・虛擬貨幣</title>
+<meta name="description" content="虛擬資金 NT$100,000 × 3 個策略的 BTC、ETH 模擬操盤：BTC 買進持有、BTC 60 日均線、Claude 判斷。">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <div class="row"><h1>模擬操盤實驗室</h1><span id="status" class="pill">載入中</span></div>
+  <nav class="tabs"><a href="./">台股</a><a href="crypto.html" class="on">虛擬貨幣</a></nav>
+  <p class="muted small" id="lede">三個策略各用虛擬資金 NT$100,000 比 BTC 和 ETH（新台幣計價）。全部是模擬，沒有真的下單。</p>
+
+  <div class="chips" id="chips"></div>
+  <div class="cards" id="cards"></div>
+  <p class="muted small" id="asof"></p>
+
+  <h2>資產淨值（新台幣）</h2>
+  <div class="panel">
+    <div class="legend" id="nav-legend"></div>
+    <div class="chart" id="navchart"></div>
+    <p class="muted small">每天早上 8 點（UTC 0 點）結算的淨值，含手續費；虛線的最後一點是即時估算。</p>
+  </div>
+
+  <h2>模擬買賣紀錄</h2>
+  <div class="list" id="trades"></div>
+
+  <h2>目前部位</h2>
+  <div class="tablewrap"><table id="holdings"></table></div>
+
+  <h2>決策紀錄</h2>
+  <p class="muted small">Claude 每個平日早上寫下 BTC、ETH、現金的比重和理由；規則型策略只在要調整時記一筆。</p>
+  <div class="list" id="decisions"></div>
+
+  <details id="rules">
+    <summary>規則與限制</summary>
+    <ul>
+      <li><b>BTC 買進持有</b>：開始時全部買 BTC，之後不再交易，是比較基準。</li>
+      <li><b>BTC 60 日均線</b>：每天 08:00 結算時，BTC 收盤價高於最近 60 天的平均就全部持有，否則全部換成現金，09:00 整點開盤成交。</li>
+      <li><b>Claude 判斷</b>：平日早上看行情、波動度和新聞，決定 BTC、ETH、現金的比重（10% 為單位）並寫下理由，下一個整點開盤成交。方法事先定好：先用 20% 目標波動算基本持有比例，再依趨勢和查證過的新聞上下調最多 20 個百分點。</li>
+      <li>價格來自 MAX 交易所的新台幣市場（備援：BitoPro）。每筆買賣付 0.15% 手續費（MAX 一般用戶的吃單費率），可買零碎單位。比重變動不到 10 個百分點不交易。成交一律用「決定之後」下一個整點的開盤價，不會用到決定當下已經知道的價格。</li>
+      <li>虛擬貨幣 24 小時交易，波動比股票大很多，比特幣以前就從高點跌掉過七、八成。幾個月的結果運氣成分很大。這是學習用的模擬，不是投資建議。</li>
+    </ul>
+  </details>
+
+  <footer>
+    資料：MAX 交易所公開行情。完整紀錄在 repo 的 <code>data/crypto/</code> 資料夾；每日報告在 Issues 的「₿ 虛擬貨幣每日報告」。
+  </footer>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+<script src="common.js"></script>
+<script>
+const ORDER = ['claude', 'trend', 'bh'];
+const LABEL = { claude: 'Claude 判斷', trend: 'BTC 60 日均線', bh: 'BTC 買進持有' };
+const SYMS = ['BTC', 'ETH'];
+const coin = (x) => d3.format(',.6f')(+x);
+const twd = (x) => d3.format(',.0f')(+x);
+const tpeFmt = (d) => d.toLocaleString('zh-TW', { timeZone: 'Asia/Taipei', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+const short = (s) => `${md(s.slice(0, 10))} ${s.slice(11, 16)}`;
+let BOOK = null, LIVE = null;
+
+function render() {
+  if (!BOOK) return;
+  const live = LIVE && LIVE.strategies ? LIVE : null;
+  const L = (k) => (live ? live.strategies.find((r) => r.id === k) : null);
+  const st = document.getElementById('status');
+  st.className = 'pill' + (live ? ' open' : '');
+  st.textContent = live ? `24 小時交易・${live.time.slice(11)} 更新` : '每小時更新';
+  document.getElementById('lede').textContent =
+    `三個策略各用虛擬資金 NT$100,000，從 ${BOOK.start} 開始比 BTC 和 ETH（新台幣計價）。全部是模擬，沒有真的下單。`;
+
+  const chips = document.getElementById('chips');
+  chips.replaceChildren();
+  SYMS.forEach((s) => {
+    const c = BOOK.market.closes[s];
+    const last = live ? live.prices[s].last : c[c.length - 1][1];
+    const chg = live ? live.prices[s].chg_pct : (last / c[c.length - 2][1] - 1) * 100;
+    const chip = el('div', { class: 'chip' });
+    chip.append(el('span', { class: 'muted' }, s === 'BTC' ? 'BTC 比特幣' : 'ETH 以太幣'), el('b', {}, twd(last)), el('span', { class: cls(chg) }, sgn(chg) + '%'));
+    chips.appendChild(chip);
+  });
+
+  const books = Object.fromEntries(BOOK.holdings.map((h) => [h.id, h]));
+  const navRows = BOOK.nav;
+  const lastRow = navRows[navRows.length - 1], prevRow = navRows[navRows.length - 2] || lastRow;
+  const bhTotal = L('bh') ? L('bh').total_pct : books.bh.ret_pct;
+  const cards = document.getElementById('cards');
+  cards.replaceChildren();
+  ORDER.forEach((k) => {
+    const r = L(k), b = books[k];
+    const nav = r ? r.nav : lastRow[k];
+    const day = r ? r.day_pnl : lastRow[k] - prevRow[k];
+    const dayPct = r ? r.day_pct : (lastRow[k] / prevRow[k] - 1) * 100;
+    const total = r ? r.total_pct : b.ret_pct;
+    const mix = r || b;
+    const c = el('div', { class: 'card', style: `--c:${COLOR(k)}` });
+    c.append(el('div', { class: 'name' }, LABEL[k] + (k === 'bh' ? '（比較基準）' : '')), el('div', { class: 'nav' }, nt(nav)));
+    const l1 = el('div', { class: 'line' });
+    l1.append('今天 ', el('span', { class: cls(day) }, `${sgn(day, 0)} 元（${sgn(dayPct)}%）`));
+    const l2 = el('div', { class: 'line' });
+    l2.append('累計 ', el('span', { class: cls(total) }, sgn(total) + '%'));
+    if (k !== 'bh') l2.append('・比 BTC 持有 ', el('span', { class: cls(total - bhTotal) }, sgn(total - bhTotal) + ' 個百分點'));
+    const bar = el('div', { class: 'bar' });
+    bar.append(el('span', { style: `width:${mix.w_BTC}%;background:${COLOR(k)}` }), el('span', { style: `width:${mix.w_ETH}%;background:color-mix(in srgb, ${COLOR(k)} 45%, transparent)` }));
+    c.append(l1, l2, bar, el('div', { class: 'mix' }, `BTC ${pctw(mix.w_BTC)}・ETH ${pctw(mix.w_ETH)}・現金 ${pctw(mix.w_cash)}` + (b.pending ? `｜即將調整 → ${b.pending}` : '')));
+    cards.appendChild(c);
+  });
+  document.getElementById('asof').textContent = live
+    ? `即時估算：${live.time}（${live.source}，約每小時更新）。「今天」從每天 08:00 結算起算，正式結算到 ${BOOK.books_date} 08:00。`
+    : `正式結算到 ${BOOK.books_date} 08:00。`;
+
+  const rows = navRows.map((r) => ({ date: new Date(r.t), ...Object.fromEntries(ORDER.map((k) => [k, +r[k]])) }));
+  if (live) rows.push({ date: new Date(live.updated), live: true, ...Object.fromEntries(live.strategies.map((r) => [r.id, r.nav])) });
+  const leg = document.getElementById('nav-legend');
+  leg.replaceChildren(...ORDER.map((k) => { const s = el('span'); s.append(el('i', { class: 'sw', style: `background:${COLOR(k)}` }), LABEL[k]); return s; }));
+  lineChart(document.getElementById('navchart'), {
+    rows, label: '三個策略的虛擬資產淨值走勢', yFmt: d3.format(',.0f'), tipFmt: nt, tipDate: tpeFmt, liveText: '（即時）',
+    series: ORDER.map((k) => ({ key: k, name: LABEL[k], color: COLOR(k), dash: k === 'bh' ? '5,4' : null })),
+  });
+
+  list('trades', BOOK.trades.map((r) => ({
+    k: r.strategy, date: short(r.time),
+    parts: [[(r.side === 'buy' ? '買進 ' : '賣出 '), r.side === 'buy' ? 'up' : 'down'], [`${r.symbol} ${coin(r.qty)} 顆 @ ${twd(r.price)}`]],
+    body: `金額 ${nt(r.amount)}・手續費 ${nt(r.cost)}`,
+  })), `還沒有成交。第一筆在 ${BOOK.start} 開盤。`);
+
+  table('holdings', [
+    { label: '策略', get: (r) => LABEL[r.id] },
+    { label: '淨值', num: true, get: (r) => nt(L(r.id) ? L(r.id).nav : r.nav) },
+    { label: '累計', num: true, get: (r) => sgn(L(r.id) ? L(r.id).total_pct : r.ret_pct) + '%', cls: (r) => cls(L(r.id) ? L(r.id).total_pct : r.ret_pct) },
+    { label: 'BTC', num: true, get: (r) => `${coin(r.units_BTC)} 顆` }, { label: 'ETH', num: true, get: (r) => `${coin(r.units_ETH)} 顆` },
+    { label: '現金', num: true, get: (r) => nt(r.cash) }, { label: '即將調整成', get: (r) => r.pending || '—' },
+    { label: '交易次數', num: true, get: (r) => r.trades }, { label: '手續費', num: true, get: (r) => nt(r.fees) },
+  ], ORDER.map((k) => books[k]), '');
+
+  list('decisions', BOOK.decisions.slice(0, 40).map((r) => ({
+    k: r.strategy, date: short(r.time),
+    parts: [[`→ BTC ${pctw(r.w_BTC)}・ETH ${pctw(r.w_ETH)}・現金 ${pctw(r.w_cash)}` + (r.action === 'hold' ? '（不調整）' : '')]],
+    body: r.reason,
+  })), '還沒有決策紀錄');
+}
+
+async function load() {
+  try { BOOK = await getJSON('data/crypto.json'); } catch (e) {
+    document.getElementById('status').textContent = '還沒開始';
+    document.getElementById('lede').textContent = '虛擬貨幣比賽還沒開始。';
+    return;
+  }
+  try { LIVE = await getJSON('data/crypto_live.json'); } catch (e) { LIVE = null; }
+  render();
+}
+
+load();
+setInterval(async () => { try { LIVE = await getJSON('data/crypto_live.json'); render(); } catch (e) { /* keep the last view */ } }, 60000);
+let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(render, 200); });
+</script>
+</body>
+</html>

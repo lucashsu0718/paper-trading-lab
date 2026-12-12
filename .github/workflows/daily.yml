@@ -36,6 +36,8 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data inbox docs/data/site.json
           if git diff --cached --quiet; then echo "沒有新資料"; else git commit -m "收盤更新 $(TZ=Asia/Taipei date +%F)" && git pull --rebase --autostash && git push; fi
+      - name: 保留其他工作的即時資料
+        run: bash lab/keep_live.sh
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
