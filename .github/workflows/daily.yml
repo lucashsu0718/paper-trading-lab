@@ -1,9 +1,6 @@
-name: 每日收盤更新
+name: 每日收盤更新（手動）
 
 on:
-  schedule:
-    - cron: "17 7 * * 1-5"   # 15:17 台北時間
-    - cron: "47 9 * * 1-5"   # 17:47 台北時間（證交所資料晚到時補跑）
   workflow_dispatch:
 
 permissions:

@@ -1,8 +1,6 @@
-name: 盤中監控
+name: 盤中監控（手動）
 
 on:
-  schedule:
-    - cron: "*/15 1-5 * * 1-5"   # 台北時間 09:00–13:45，每 15 分鐘
   workflow_dispatch:
 
 permissions:

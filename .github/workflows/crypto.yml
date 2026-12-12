@@ -1,8 +1,6 @@
-name: 虛擬貨幣（每 15 分鐘）
+name: 虛擬貨幣（手動）
 
 on:
-  schedule:
-    - cron: "7,22,37,52 * * * *"   # 每 15 分鐘，和台股盤中監控錯開
   workflow_dispatch:
     inputs:
       start:

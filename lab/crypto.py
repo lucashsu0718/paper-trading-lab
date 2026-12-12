@@ -1,4 +1,4 @@
-"""Crypto track: BTC and ETH in Taiwan dollars, three strategies, all money virtual.
+"""Crypto track: BTC and ETH in Taiwan dollars, five strategies, all money virtual.
 
 Run every 15 minutes from the repo root (GitHub Actions does this):
   python lab/crypto.py init --start 2026-12-12T18:00:00+08:00   # once
@@ -11,6 +11,15 @@ Clock and fills
   Claude's decision (inbox/crypto/DATE.json) fills at the first full hour after it was written.
 - Fee: MAX's standard taker fee for ordinary accounts, 0.15% of every buy and sell. No tax.
 Prices: MAX exchange (TWD markets); BitoPro is the backup source.
+
+Strategies (rules fixed in advance)
+- bh: all BTC at the start, never trades.
+- trend: all BTC when the 08:00 close is above its 60-day average, else cash.
+- claude: Claude's own BTC/ETH/cash weights from inbox/crypto/DATE.json.
+- vote (from the 2026-12-13 close): BTC share = (number of 20/60/120-day averages the close is above) / 3,
+  scaled down by 60% / 20-day yearly volatility when that is above 60%.
+- tp (from 2026-12-13 09:00): buy all BTC; sell all after an hourly close 10% above the buy price;
+  buy back all after an hourly close 10% below the sell price.
 """
 import csv
 import glob
@@ -34,17 +43,21 @@ CAPITAL = 100000.0
 FEE = 0.0015
 STEP = 0.10       # weight changes smaller than 10 points are not traded
 MIN_TRADE = 100   # NT$; smaller fills are skipped
-SMA_N, VOL_N, KEEP = 60, 20, 70
+SMA_N, VOL_N, KEEP = 60, 20, 130
+VOTE_N = (20, 60, 120)
+VOTE_VOL = 60.0              # the vote strategy scales down when 20-day yearly volatility is above this
+TP_UP, TP_DOWN = 0.10, 0.10  # take-profit strategy: sell 10% above the buy, buy back 10% below the sell
 ALERT_STEP = 5.0  # alert each time BTC moves another 5% from the last 08:00 close
-ORDER = ["claude", "trend", "bh"]
-NAMES = {"claude": "Claude 判斷", "trend": "BTC 60 日均線", "bh": "BTC 買進持有"}
+ORDER = ["claude", "vote", "trend", "tp", "bh"]
+NAMES = {"claude": "Claude 判斷", "vote": "三均線投票（研究版）", "trend": "BTC 60 日均線",
+         "tp": "漲 10% 賣、跌 10% 買", "bh": "BTC 買進持有"}
 DIR = "data/crypto"
 STATE = f"{DIR}/state.json"
 ALERTS = f"{DIR}/alerts.json"
 BOOKS = "docs/data/crypto.json"
 LIVE = "docs/data/crypto_live.json"
 FIELDS = {
-    "nav": ["date", "t", "close_BTC", "close_ETH", "sma60_BTC", "claude", "trend", "bh"],
+    "nav": ["date", "t", "close_BTC", "close_ETH", "sma60_BTC", "claude", "vote", "trend", "tp", "bh"],
     "trades": ["time", "strategy", "side", "symbol", "qty", "price", "amount", "cost", "decided"],
     "decisions": ["time", "strategy", "w_BTC", "w_ETH", "w_cash", "action", "fill_at", "reason", "inputs"],
 }
@@ -231,7 +244,7 @@ def last_close(state):
 def market(state):
     b = closes(state, "BTC")
     m = {"closes": {s: state["closes"][s][-61:] for s in SYMS}}
-    for name, v in (("sma20_BTC", sma(b, 20)), ("sma60_BTC", sma(b, SMA_N)),
+    for name, v in (("sma20_BTC", sma(b, 20)), ("sma60_BTC", sma(b, SMA_N)), ("sma120_BTC", sma(b, 120)),
                     ("vol20_BTC", vol(b)), ("vol20_ETH", vol(closes(state, "ETH")))):
         m[name] = round(v, 2) if v is not None else None
     return m
@@ -300,6 +313,51 @@ def trend_rule(state, d, log):
           {"close": c, "sma60": round(m)}, last_close(state), log)
 
 
+def vote_target(state):
+    b = closes(state, "BTC")
+    ms = [sma(b, n) for n in VOTE_N]
+    v = vol(b)
+    if any(m is None for m in ms) or v is None:
+        return None
+    c = b[-1]
+    up = sum(c > m for m in ms)
+    size = min(1.0, VOTE_VOL / v)
+    w = round(up / len(ms) * size, 2)
+    why = (f"BTC 收盤 {c:,.0f} 站上 {up}/3 條均線（20 日 {ms[0]:,.0f}、60 日 {ms[1]:,.0f}、120 日 {ms[2]:,.0f}），"
+           f"近 20 日年化波動 {v:.0f}% → {up}/3 × {size:.0%} = BTC {w:.0%}")
+    return w, why, {"close": c, "sma20": round(ms[0]), "sma60": round(ms[1]), "sma120": round(ms[2]), "vol20": round(v, 1)}
+
+
+def vote_rule(state, d, log):
+    if "vote" not in state["strats"]:
+        return
+    t = vote_target(state)
+    if t is None:
+        return
+    when = close_time(d)
+    first = not state.get("vote_started")
+    order(state, "vote", {"BTC": t[0]}, when, when + timedelta(hours=1), t[1], t[2], last_close(state), log, always_log=first)
+    state["vote_started"] = True
+
+
+def tp_check(state, data, h, log):
+    """Take-profit strategy: the hourly candle starting at h has just closed."""
+    tp = state["tp"]
+    tp["checked"] = iso(h)
+    st = state["strats"]["tp"]
+    if st["pending"] or tp.get("ref") is None or h not in data["BTC"]:
+        return
+    c = data["BTC"][h][3]
+    px = {s: (data[s][h][3] if h in data[s] else last_close(state)[s]) for s in SYMS}
+    when = h + timedelta(hours=1)
+    if tp["holding"] and c >= tp["ref"] * (1 + TP_UP):
+        order(state, "tp", {"BTC": 0.0}, when, when, f"BTC {c:,.0f} 比買進價 {tp['ref']:,.0f} 漲了 {c / tp['ref'] - 1:.1%} → 全部賣出",
+              {"close": c, "ref": tp["ref"]}, px, log)
+    elif not tp["holding"] and c <= tp["ref"] * (1 - TP_DOWN):
+        order(state, "tp", {"BTC": 1.0}, when, when, f"BTC {c:,.0f} 比賣出價 {tp['ref']:,.0f} 跌了 {1 - c / tp['ref']:.1%} → 全部買回",
+              {"close": c, "ref": tp["ref"]}, px, log)
+
+
 def close_day(state, data, d, log):
     for s in SYMS:
         state["closes"][s] = (state["closes"][s] + [[label(d), day_close(data, s, d)]])[-KEEP:]
@@ -313,6 +371,7 @@ def close_day(state, data, d, log):
     state["last_close"] = d.isoformat()
     state["last_event"] = iso(close_time(d))
     trend_rule(state, d, log)
+    vote_rule(state, d, log)
 
 
 def read_inbox(state):
@@ -344,25 +403,88 @@ def apply_inbox(state, now, px, log):
 
 
 def advance(state, data, now, log):
-    """Daily closes and fills in time order, up to now."""
+    """Daily closes, hourly take-profit checks and fills, in time order, up to now."""
     while True:
+        events = []
         d = date.fromisoformat(state["last_close"]) + timedelta(days=1)
-        tc = close_time(d)
+        if close_time(d) <= now:
+            events.append((close_time(d), 0, "close"))
+        if "tp" in state:
+            h = parse(state["tp"]["checked"]) + timedelta(hours=1)
+            if h + timedelta(hours=1) <= now:
+                events.append((h + timedelta(hours=1), 1, "check"))
         pend = [parse(st["pending"]["fill_at"]) for st in state["strats"].values() if st["pending"]]
-        tf = min(pend) if pend else None
-        close_ready = tc <= now
-        fill_ready = tf is not None and tf <= hfloor(now)
-        if close_ready and (not fill_ready or tc <= tf):
+        if pend and min(pend) <= hfloor(now):
+            events.append((min(pend), 2, "fill"))
+        if not events:
+            return
+        t, _, kind = min(events)
+        if kind == "close":
             close_day(state, data, d, log)
-        elif fill_ready:
-            px = {s: price_at_open(data, s, tf) for s in SYMS}
+        elif kind == "check":
+            tp_check(state, data, t - timedelta(hours=1), log)
+        else:
+            px = {s: price_at_open(data, s, t) for s in SYMS}
             for k in ORDER:
                 p = state["strats"][k]["pending"]
-                if p and parse(p["fill_at"]) == tf:
-                    execute(state, k, px, tf, log)
-            state["last_event"] = iso(tf)
-        else:
-            return
+                if p and parse(p["fill_at"]) == t:
+                    execute(state, k, px, t, log)
+                    if k == "tp":
+                        state["tp"]["ref"] = px["BTC"]
+                        state["tp"]["holding"] = state["strats"]["tp"]["units"]["BTC"] > 0
+            state["last_event"] = iso(t)
+
+
+def backfill(state):
+    """Fetch older daily closes until the books hold KEEP days."""
+    need = date.fromisoformat(state["last_close"]) - timedelta(days=KEEP - 1)
+    have = date.fromisoformat(state["closes"]["BTC"][0][0]) - timedelta(days=1)
+    if have <= need:
+        return
+    t0 = datetime(need.year, need.month, need.day, tzinfo=UTC)
+    data, src = hours(t0 - timedelta(hours=2), datetime(have.year, have.month, have.day, tzinfo=UTC))
+    older = {s: [] for s in SYMS}
+    d = need
+    while d < have:
+        for s in SYMS:
+            older[s].append([label(d), day_close(data, s, d)])
+        d += timedelta(days=1)
+    for s in SYMS:
+        state["closes"][s] = older[s] + state["closes"][s]
+    print(f"backfilled {len(older['BTC'])} older daily closes from {src}")
+
+
+def upgrade_nav():
+    path = f"{DIR}/nav.csv"
+    if not os.path.exists(path):
+        return
+    with open(path, newline="") as f:
+        r = csv.DictReader(f)
+        header, rows = r.fieldnames, list(r)
+    if header == FIELDS["nav"]:
+        return
+    for row in rows:
+        for k in ORDER:
+            row[k] = row.get(k) or CAPITAL
+    with open(path, "w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=FIELDS["nav"], extrasaction="ignore")
+        w.writeheader()
+        w.writerows(rows)
+
+
+def migrate(state, now, log):
+    """Add strategies introduced after the start. They begin with the next 08:00 close."""
+    if "vote" in state["strats"] and "tp" in state:
+        return
+    backfill(state)
+    for k in ("vote", "tp"):
+        state["strats"].setdefault(k, {"cash": CAPITAL, "units": {s: 0.0 for s in SYMS}, "pending": None, "fees": 0.0, "trades": 0})
+    begin = close_time(date.fromisoformat(state["last_close"]) + timedelta(days=1)) + timedelta(hours=1)
+    state["tp"] = {"ref": None, "holding": False, "checked": iso(hfloor(now) - timedelta(hours=1))}
+    order(state, "tp", {"BTC": 1.0}, now, begin, "開始時全額買進 BTC；之後收盤比買進價漲 10% 就全部賣出，比賣出價跌 10% 再全部買回",
+          {}, last_close(state), log, always_log=True)
+    upgrade_nav()
+    print(f"added vote and tp; they start at {tpe(begin)}")
 
 
 # ---------- files ----------
@@ -545,6 +667,13 @@ def init(start_text, now=None, data=None):
     log = {"decisions": [], "trades": [], "nav": []}
     px = last_close(state)
     order(state, "bh", {"BTC": 1.0}, now, start, "開始時全額買進 BTC，之後只持有、不再交易（比較基準）", {}, px, log)
+    state["tp"] = {"ref": None, "holding": False, "checked": iso(hfloor(now))}
+    order(state, "tp", {"BTC": 1.0}, now, start, "開始時全額買進 BTC；之後收盤比買進價漲 10% 就全部賣出，比賣出價跌 10% 再全部買回",
+          {}, px, log, always_log=True)
+    vt = vote_target(state)
+    if vt:
+        order(state, "vote", {"BTC": vt[0]}, now, start, vt[1], vt[2], px, log, always_log=True)
+        state["vote_started"] = True
     b = closes(state, "BTC")
     m = sma(b, SMA_N)
     order(state, "trend", {"BTC": 1.0 if b[-1] > m else 0.0}, now, start,
@@ -562,13 +691,15 @@ def init(start_text, now=None, data=None):
 def run(now=None, data=None, live_px=None, notify_on=True):
     now = now or now_utc()
     state = load_state()
+    log = {"decisions": [], "trades": [], "nav": []}
+    migrate(state, now, log)
     nav_rows = read_csv("nav")
     before = nums(nav_rows[-1], FIELDS["nav"][2:]) if nav_rows else None
-    log = {"decisions": [], "trades": [], "nav": []}
     px_now = last_close(state)
     apply_inbox(state, now, px_now, log)
     pend = [parse(st["pending"]["fill_at"]) for st in state["strats"].values() if st["pending"]]
-    first = min([close_time(date.fromisoformat(state["last_close"]) + timedelta(days=1)) - timedelta(days=1)] + pend)
+    checks = [parse(state["tp"]["checked"])] if "tp" in state else []
+    first = min([close_time(date.fromisoformat(state["last_close"]) + timedelta(days=1)) - timedelta(days=1)] + pend + checks)
     src = "given"
     if data is None:
         data, src = hours(first - timedelta(hours=3), hfloor(now) + timedelta(hours=1))

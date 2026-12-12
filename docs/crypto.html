@@ -11,7 +11,7 @@
 <main>
   <div class="row"><h1>模擬操盤實驗室</h1><span id="status" class="pill">載入中</span></div>
   <nav class="tabs"><a href="./">台股</a><a href="crypto.html" class="on">虛擬貨幣</a></nav>
-  <p class="muted small" id="lede">三個策略各用虛擬資金 NT$100,000 比 BTC 和 ETH（新台幣計價）。全部是模擬，沒有真的下單。</p>
+  <p class="muted small" id="lede">五個策略各用虛擬資金 NT$100,000 比 BTC 和 ETH（新台幣計價）。全部是模擬，沒有真的下單。</p>
 
   <div class="chips" id="chips"></div>
   <div class="cards" id="cards"></div>
@@ -39,6 +39,8 @@
     <ul>
       <li><b>BTC 買進持有</b>：開始時全部買 BTC，之後不再交易，是比較基準。</li>
       <li><b>BTC 60 日均線</b>：每天 08:00 結算時，BTC 收盤價高於最近 60 天的平均就全部持有，否則全部換成現金，09:00 整點開盤成交。</li>
+      <li><b>三均線投票（研究版）</b>：每天 08:00 結算時看 BTC 站上 20、60、120 日均線中的幾條，站上幾條就持有幾成（0、⅓、⅔ 或全部）；近 20 日年化波動超過 60% 時按比例減碼。依據是加密貨幣的趨勢延續和「波動大時少拿一點」的研究。2026-12-13 起。</li>
+      <li><b>漲 10% 賣、跌 10% 買</b>：開始時全部買 BTC；整點收盤比買進價漲 10% 就全部賣出，比賣出價跌 10% 再全部買回，下一個整點開盤成交。用來驗證「漲了就賣」的直覺。2026-12-13 起。</li>
       <li><b>Claude 判斷</b>：平日早上看行情、波動度和新聞，決定 BTC、ETH、現金的比重（10% 為單位）並寫下理由，下一個整點開盤成交。方法事先定好：先用 20% 目標波動算基本持有比例，再依趨勢和查證過的新聞上下調最多 20 個百分點。</li>
       <li>價格來自 MAX 交易所的新台幣市場（備援：BitoPro）。每筆買賣付 0.15% 手續費（MAX 一般用戶的吃單費率），可買零碎單位。比重變動不到 10 個百分點不交易。成交一律用「決定之後」下一個整點的開盤價，不會用到決定當下已經知道的價格。</li>
       <li>虛擬貨幣 24 小時交易，波動比股票大很多，比特幣以前就從高點跌掉過七、八成。幾個月的結果運氣成分很大。這是學習用的模擬，不是投資建議。</li>
@@ -53,8 +55,8 @@
 <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
 <script src="common.js"></script>
 <script>
-const ORDER = ['claude', 'trend', 'bh'];
-const LABEL = { claude: 'Claude 判斷', trend: 'BTC 60 日均線', bh: 'BTC 買進持有' };
+const ORDER = ['claude', 'vote', 'trend', 'tp', 'bh'];
+const LABEL = { claude: 'Claude 判斷', vote: '三均線投票（研究版）', trend: 'BTC 60 日均線', tp: '漲 10% 賣、跌 10% 買', bh: 'BTC 買進持有' };
 const SYMS = ['BTC', 'ETH'];
 const coin = (x) => d3.format(',.6f')(+x);
 const twd = (x) => d3.format(',.0f')(+x);
@@ -70,7 +72,7 @@ function render() {
   st.className = 'pill' + (live ? ' open' : '');
   st.textContent = live ? `24 小時交易・${live.time.slice(11)} 更新` : '每 15 分鐘更新';
   document.getElementById('lede').textContent =
-    `三個策略各用虛擬資金 NT$100,000，從 ${BOOK.start} 開始比 BTC 和 ETH（新台幣計價）。全部是模擬，沒有真的下單。`;
+    `五個策略各用虛擬資金 NT$100,000 比 BTC 和 ETH（新台幣計價）：前三個從 ${BOOK.start} 開始，三均線投票和漲跌 10% 從 2026-12-13 09:00 開始。全部是模擬，沒有真的下單。`;
 
   const chips = document.getElementById('chips');
   chips.replaceChildren();
@@ -117,7 +119,7 @@ function render() {
   const leg = document.getElementById('nav-legend');
   leg.replaceChildren(...ORDER.map((k) => { const s = el('span'); s.append(el('i', { class: 'sw', style: `background:${COLOR(k)}` }), LABEL[k]); return s; }));
   lineChart(document.getElementById('navchart'), {
-    rows, label: '三個策略的虛擬資產淨值走勢', yFmt: d3.format(',.0f'), tipFmt: nt, tipDate: tpeFmt, liveText: '（即時）',
+    rows, label: '五個策略的虛擬資產淨值走勢', yFmt: d3.format(',.0f'), tipFmt: nt, tipDate: tpeFmt, liveText: '（即時）',
     series: ORDER.map((k) => ({ key: k, name: LABEL[k], color: COLOR(k), dash: k === 'bh' ? '5,4' : null })),
   });
 
