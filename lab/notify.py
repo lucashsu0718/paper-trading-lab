@@ -141,5 +141,5 @@ def alert(live, level):
              f"（{pct(live['prices']['2330']['chg_pct'])}）", "", "| 策略 | 即時淨值 | 今天 | 從 12/11 起算 |", "|---|---:|---:|---:|"]
     for s in live["strategies"]:
         lines.append(f"| {s['name']} | {s['nav']:,.0f} | {money(s['day_pnl'])}（{pct(s['day_pct'])}） | {pct(s['total_pct'])} |")
-    lines += ["", "盤中價格每 15 分鐘更新一次，收盤後的每日報告才是正式數字。"]
+    lines += ["", "盤中價格每 5 分鐘更新一次，收盤後的每日報告才是正式數字。"]
     return post("alerts", "\n".join(lines))
