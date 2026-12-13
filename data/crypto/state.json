@@ -1051,7 +1051,7 @@
   "2026-12-12"
  ],
  "last_close": "2026-12-12",
- "last_event": "2026-12-13T00:00:00Z",
+ "last_event": "2026-12-13T01:00:00Z",
  "start": "2026-12-12T10:00:00Z",
  "strats": {
   "bh": {
@@ -1075,19 +1075,12 @@
    }
   },
   "tp": {
-   "cash": 100000.0,
-   "fees": 0.0,
-   "pending": {
-    "decided": "2026-12-12T10:42:06Z",
-    "fill_at": "2026-12-13T01:00:00Z",
-    "w": {
-     "BTC": 1.0,
-     "ETH": 0.0
-    }
-   },
-   "trades": 0,
+   "cash": 0.0019,
+   "fees": 149.775334147998,
+   "pending": null,
+   "trades": 1,
    "units": {
-    "BTC": 0.0,
+    "BTC": 0.06314058,
     "ETH": 0.0
    }
   },
@@ -1117,9 +1110,9 @@
   "ETH"
  ],
  "tp": {
-  "checked": "2026-12-12T23:00:00Z",
-  "holding": false,
-  "ref": null
+  "checked": "2026-12-13T00:00:00Z",
+  "holding": true,
+  "ref": 1581395.4
  },
  "version": 1,
  "vote_started": true

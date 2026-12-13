@@ -567,17 +567,17 @@
   {
    "id": "tp",
    "name": "漲 10% 賣、跌 10% 買",
-   "nav": 100000.0,
-   "ret_pct": 0.0,
-   "w_BTC": 0.0,
+   "nav": 99569.41,
+   "ret_pct": -0.43,
+   "w_BTC": 100.0,
    "w_ETH": 0.0,
-   "w_cash": 100.0,
-   "cash": 100000.0,
-   "units_BTC": 0.0,
+   "w_cash": 0.0,
+   "cash": 0.0,
+   "units_BTC": 0.06314058,
    "units_ETH": 0.0,
-   "fees": 0.0,
-   "trades": 0,
-   "pending": "BTC 100%（2026-12-13 09:00 開盤）"
+   "fees": 149.78,
+   "trades": 1,
+   "pending": ""
   },
   {
    "id": "bh",
@@ -622,6 +622,17 @@
   }
  ],
  "trades": [
+  {
+   "time": "2026-12-13 09:00",
+   "strategy": "tp",
+   "side": "buy",
+   "symbol": "BTC",
+   "qty": 0.06314058,
+   "price": 1581395.4,
+   "amount": 99850.22,
+   "cost": 149.78,
+   "decided": "2026-12-12 18:42"
+  },
   {
    "time": "2026-12-12 18:00",
    "strategy": "bh",
