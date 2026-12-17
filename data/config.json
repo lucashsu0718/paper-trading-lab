@@ -3,6 +3,10 @@
  "issues": {
   "daily": 1,
   "alerts": 2,
-  "crypto": 3
- }
+  "crypto": 3,
+  "review": 4
+ },
+ "reviews_posted": [
+  "2026-12-17"
+ ]
 }
