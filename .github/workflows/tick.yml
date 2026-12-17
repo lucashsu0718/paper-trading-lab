@@ -47,6 +47,11 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: python lab/crypto.py run
+      - name: 張貼每日策略檢討
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python lab/tick.py reviews
       - name: 失敗通知（每天每項最多一次）
         if: steps.daily.outcome == 'failure' || steps.monitor.outcome == 'failure' || steps.crypto.outcome == 'failure'
         env:

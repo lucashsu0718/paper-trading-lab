@@ -3,10 +3,13 @@
 cron-job.org starts the 定時更新 workflow every 5 minutes; the workflow runs:
   python lab/tick.py             -> prints daily=, monitor=, crypto= for $GITHUB_OUTPUT
   python lab/tick.py fail NAME   -> one alert per job per day in the 盤中警示 issue
+  python lab/tick.py reviews     -> post Claude's new daily reviews (inbox/review/DATE.md) to 每日策略檢討
 """
 import csv
+import glob
 import json
 import os
+import re
 import sys
 from datetime import datetime, timedelta, timezone
 
@@ -62,9 +65,30 @@ def fail(name, now):
             json.dump(seen, f, indent=1)
 
 
+def post_reviews():
+    import notify
+    done = set(notify.config().get("reviews_posted", []))
+    for path in sorted(glob.glob("inbox/review/*.md")):
+        name = os.path.basename(path)[:-3]
+        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", name) or name in done:
+            continue
+        with open(path) as f:
+            text = f.read().strip()
+        if not text or not notify.post("review", text):
+            continue
+        done.add(name)
+        cfg = notify.config()  # post() may have just saved a new issue number
+        cfg["reviews_posted"] = sorted(done)[-60:]
+        with open(notify.CONFIG, "w") as f:
+            json.dump(cfg, f, ensure_ascii=False, indent=1)
+            f.write("\n")
+
+
 if __name__ == "__main__":
     now = datetime.now(TPE)
-    if len(sys.argv) >= 3 and sys.argv[1] == "fail":
+    if len(sys.argv) >= 2 and sys.argv[1] == "reviews":
+        post_reviews()
+    elif len(sys.argv) >= 3 and sys.argv[1] == "fail":
         fail(sys.argv[2], now)
     else:
         for k, v in plan(now).items():
