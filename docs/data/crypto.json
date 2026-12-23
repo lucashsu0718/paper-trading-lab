@@ -537,17 +537,17 @@
   {
    "id": "vote",
    "name": "三均線投票（研究版）",
-   "nav": 100000.0,
-   "ret_pct": 0.0,
-   "w_BTC": 0.0,
+   "nav": 100182.54,
+   "ret_pct": 0.18,
+   "w_BTC": 19.1,
    "w_ETH": 0.0,
-   "w_cash": 100.0,
-   "cash": 100000.0,
-   "units_BTC": 0.0,
+   "w_cash": 80.9,
+   "cash": 81000.01,
+   "units_BTC": 0.01207455,
    "units_ETH": 0.0,
-   "fees": 0.0,
-   "trades": 0,
-   "pending": "BTC 19%（2026-12-23 09:00 開盤）"
+   "fees": 28.46,
+   "trades": 1,
+   "pending": ""
   },
   {
    "id": "trend",
@@ -742,6 +742,17 @@
   }
  ],
  "trades": [
+  {
+   "time": "2026-12-23 09:00",
+   "strategy": "vote",
+   "side": "buy",
+   "symbol": "BTC",
+   "qty": 0.01207455,
+   "price": 1571200.3,
+   "amount": 18971.54,
+   "cost": 28.46,
+   "decided": "2026-12-23 08:00"
+  },
   {
    "time": "2026-12-13 09:00",
    "strategy": "tp",
