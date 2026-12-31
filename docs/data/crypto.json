@@ -522,17 +522,17 @@
   {
    "id": "claude",
    "name": "Claude 判斷",
-   "nav": 101064.3,
-   "ret_pct": 1.06,
-   "w_BTC": 21.0,
+   "nav": 100643.89,
+   "ret_pct": 0.64,
+   "w_BTC": 39.5,
    "w_ETH": 0.0,
-   "w_cash": 79.0,
-   "cash": 79868.21,
-   "units_BTC": 0.01282814,
+   "w_cash": 60.5,
+   "cash": 60907.49,
+   "units_BTC": 0.02404897,
    "units_ETH": 0.0,
-   "fees": 30.15,
-   "trades": 2,
-   "pending": "BTC 40%（2026-12-31 09:00 開盤）"
+   "fees": 58.55,
+   "trades": 3,
+   "pending": ""
   },
   {
    "id": "vote",
@@ -838,6 +838,17 @@
   }
  ],
  "trades": [
+  {
+   "time": "2026-12-31 09:00",
+   "strategy": "claude",
+   "side": "buy",
+   "symbol": "BTC",
+   "qty": 0.01122083,
+   "price": 1687247.7,
+   "amount": 18932.32,
+   "cost": 28.4,
+   "decided": "2026-12-31 08:23"
+  },
   {
    "time": "2026-12-27 09:00",
    "strategy": "vote",
